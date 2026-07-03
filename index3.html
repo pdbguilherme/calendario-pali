@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Montador de Grade PALI 2026</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f8fafc; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .conflict-bg { background-image: repeating-linear-gradient(45deg, #fff1f2 0, #fff1f2 10px, #ffe4e6 10px, #ffe4e6 20px); }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <header class="bg-indigo-950 text-white shadow-md px-4 py-6 md:px-8">
+        <div class="max-w-7xl mx-auto">
+            <h1 class="text-2xl font-bold tracking-tight">Montador de Grade 2026 (PALI)</h1>
+            <p class="text-indigo-200 text-sm mt-1">Simulador de Matrícula e Emissão de Cronograma</p>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-8 space-y-6">
+
+        <section class="bg-white p-5 md:p-6 rounded-xl shadow-xs border border-slate-200">
+            <div class="mb-4 pb-3 border-b border-slate-100">
+                <h2 class="text-xl font-bold text-slate-800">Catálogo de Disciplinas Ofertadas</h2>
+                <p class="text-sm text-slate-500 mt-1">Confira os detalhes de cada disciplina antes de montar sua grade.</p>
+            </div>
+            <div id="catalog-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            </div>
+        </section>
+        
+        <div class="bg-white p-5 rounded-xl border border-slate-300 md:sticky md:top-4 z-10 shadow-lg md:shadow-md">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4 pb-4 border-b border-slate-100">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">Selecione suas Disciplinas</h2>
+                    <p class="text-xs text-slate-500">Marque as matérias abaixo para construir seu calendário interativo.</p>
+                </div>
+                <button id="btn-clear-filter" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-lg transition-colors hidden shadow-sm border border-slate-200 cursor-pointer">
+                    Limpar Seleção
+                </button>
+            </div>
+            
+            <div id="discipline-buttons" class="flex flex-wrap gap-2.5"></div>
+
+            <div id="conflict-alert-panel" class="hidden mt-5 p-4 bg-rose-50 border border-rose-200 rounded-lg shadow-inner">
+                <div class="flex items-start gap-3">
+                    <span class="text-2xl animate-pulse">⚠️</span>
+                    <div class="w-full">
+                        <h3 class="text-sm font-bold text-rose-800 uppercase tracking-wider mb-1">Choque de Horário na sua Grade!</h3>
+                        <div class="max-h-[120px] overflow-y-auto custom-scrollbar pr-2">
+                            <div id="conflict-alert-text" class="text-xs text-rose-700 space-y-1 font-medium"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="calendar-container" class="space-y-8"></div>
+
+        <div class="bg-white p-6 rounded-xl shadow-xs border border-slate-200 mt-8 mb-4">
+            <div class="text-center mb-5">
+                <h3 class="text-lg font-bold text-slate-800">Exportar Cronograma (PDF)</h3>
+                <p class="text-sm text-slate-500 mt-1">Salve sua grade em PDF no formato visual de calendário mensal. Ajustado para folha A4 Paisagem.</p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                <button onclick="exportPDF('selected')" class="flex items-center justify-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md transition-colors w-full sm:w-auto cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    Gerar PDF (Minha Grade)
+                </button>
+                <button onclick="exportPDF('full')" class="flex items-center justify-center gap-2 px-6 py-3 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl shadow-md transition-colors w-full sm:w-auto cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                    Gerar PDF (Calendário Completo)
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        let dbCalendario = [];
+        let selectedSiglas = [];
+        let uniqueDisciplines = [];
+        let catalogData = {};
+        let knownConflicts = [];
+
+        const customColors = {
+            "ALI 06": { bg: "#EB76BD", text: "#FFFFFF" }, 
+            "ALI 08": { bg: "#2C6B9C", text: "#FFFFFF" }, 
+            "ALI 09": { bg: "#7DAC53", text: "#FFFFFF" }, 
+            "ALI 15": { bg: "#AE9154", text: "#FFFFFF" }, 
+            "ALI 16": { bg: "#6A8FE1", text: "#FFFFFF" }, 
+            "ALI 17": { bg: "#F76C6B", text: "#FFFFFF" }, 
+            "ALI 18": { bg: "#C39EE4", text: "#000000" }, 
+            "ALI 19": { bg: "#FCE08F", text: "#000000" }, 
+            "ALI 23": { bg: "#B6E4FA", text: "#000000" }, 
+            "ALI 24": { bg: "#E2E2E2", text: "#000000" }  
+        };
+
+        const nomesMeses = {"08": "Agosto", "09": "Setembro", "10": "Outubro", "11": "Novembro", "12": "Dezembro"};
+
+        function timeToMinutes(t) {
+            if (!t) return null;
+            let [h, m] = t.split(':');
+            return parseInt(h) * 60 + parseInt(m);
+        }
+
+        function formatDataBR(dataStr, diaSemana) {
+            const parts = dataStr.split('-');
+            const dataFormatada = `${parts[2]}/${parts[1]}`;
+            if (diaSemana) {
+                return `${dataFormatada} <span class="text-xs md:text-sm font-medium opacity-70 ml-1">- ${diaSemana}</span>`;
+            }
+            return dataFormatada;
+        }
+
+        function parseBRDateString(isoDate) {
+            const [y, m, d] = isoDate.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        function generateCatalogInfo(dataArray) {
+            const info = {};
+            dataArray.forEach(ev => {
+                if(ev.tipo === "Disciplina" && ev.sigla) {
+                    if(!info[ev.sigla]) {
+                        info[ev.sigla] = {
+                            descricaoCompleta: ev.descricao,
+                            professores: ev.docentes,
+                            dias: new Set(),
+                            datas: [],
+                            horario: `${ev.inicio} às ${ev.termino}`
+                        };
+                    }
+                    info[ev.sigla].dias.add(ev.diaSemana);
+                    info[ev.sigla].datas.push(ev.data);
+                }
+            });
+
+            for(let sigla in info) {
+                const datasSortidas = info[sigla].datas.sort();
+                info[sigla].inicio = parseBRDateString(datasSortidas[0]);
+                info[sigla].fim = parseBRDateString(datasSortidas[datasSortidas.length - 1]);
+                info[sigla].diasDaSemana = Array.from(info[sigla].dias).join(" e ");
+            }
+            return info;
+        }
+
+        function detectConflicts(dataArray) {
+            const conflicts = [];
+            const groupedByDate = {};
+            dataArray.forEach(ev => {
+                if(ev.tipo === "Disciplina" && ev.inicio && ev.termino) {
+                    if(!groupedByDate[ev.data]) groupedByDate[ev.data] = [];
+                    groupedByDate[ev.data].push(ev);
+                }
+            });
+
+            for (const [date, eventsOfDay] of Object.entries(groupedByDate)) {
+                if (eventsOfDay.length > 1) {
+                    for (let i = 0; i < eventsOfDay.length; i++) {
+                        for (let j = i + 1; j < eventsOfDay.length; j++) {
+                            let ev1 = eventsOfDay[i];
+                            let ev2 = eventsOfDay[j];
+                            let start1 = timeToMinutes(ev1.inicio);
+                            let end1 = timeToMinutes(ev1.termino);
+                            let start2 = timeToMinutes(ev2.inicio);
+                            let end2 = timeToMinutes(ev2.termino);
+                            
+                            if (start1 < end2 && start2 < end1) {
+                                conflicts.push({
+                                    date: date,
+                                    ev1: ev1.sigla,
+                                    ev2: ev2.sigla,
+                                    time1: `${ev1.inicio}-${ev1.termino}`,
+                                    time2: `${ev2.inicio}-${ev2.termino}`
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+            return conflicts;
+        }
+
+        function getConflictRealStatus() {
+            return knownConflicts.filter(c => selectedSiglas.includes(c.ev1) && selectedSiglas.includes(c.ev2));
+        }
+
+        function renderCatalog() {
+            const container = document.getElementById("catalog-container");
+            container.innerHTML = "";
+            uniqueDisciplines.forEach(sigla => {
+                const info = catalogData[sigla];
+                const cor = customColors[sigla] || { bg: '#333', text: '#fff' };
+                
+                const card = document.createElement("div");
+                card.className = "p-4 border border-slate-200 rounded-xl bg-white hover:shadow-lg transition-shadow";
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-2 border-b border-slate-100 pb-2">
+                        <span class="text-xs font-black px-2.5 py-1 rounded shadow-sm" style="background-color: ${cor.bg}; color: ${cor.text};">${sigla}</span>
+                    </div>
+                    <h3 class="text-sm font-bold text-slate-800 leading-tight mb-3">${info.descricaoCompleta}</h3>
+                    <div class="space-y-1.5 pt-1">
+                        <p class="text-xs text-slate-600 flex items-start gap-1.5">
+                            <span class="opacity-60">🧑‍🏫</span> <span><strong>Prof:</strong> ${info.professores}</span>
+                        </p>
+                        <p class="text-xs text-slate-600 flex items-start gap-1.5">
+                            <span class="opacity-60">📅</span> <span>Às <strong>${info.diasDaSemana}s</strong>, das <strong>${info.horario}</strong></span>
+                        </p>
+                        <p class="text-xs text-slate-600 flex items-start gap-1.5">
+                            <span class="opacity-60">📆</span> <span>Período: <strong>${info.inicio}</strong> a <strong>${info.fim}</strong></span>
+                        </p>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderButtons() {
+            const container = document.getElementById("discipline-buttons");
+            container.innerHTML = "";
+            uniqueDisciplines.forEach(sigla => {
+                const btn = document.createElement("button");
+                const isActive = selectedSiglas.includes(sigla);
+                const cor = customColors[sigla] || { bg: '#333', text: '#fff' };
+
+                let inlineStyle = "";
+                let classes = "px-3 py-1.5 text-xs font-bold rounded-lg transition-all border flex items-center justify-center gap-2 ";
+                
+                if(isActive) {
+                    inlineStyle = `border-color: ${cor.bg}; background-color: #f8fafc; color: #0f172a;`;
+                    classes += "shadow-sm transform scale-105 ring-1 ring-offset-1 ring-slate-200";
+                } else {
+                    inlineStyle = `border-color: #e2e8f0; background-color: #ffffff; color: #475569;`;
+                    classes += "hover:bg-slate-50 hover:border-slate-300";
+                }
+                
+                const colorDot = `<span class="w-3 h-3 rounded-full shadow-sm border border-black/10" style="background-color: ${cor.bg};"></span>`;
+                const checkIcon = isActive ? `<svg class="w-3 h-3 text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>` : '';
+
+                btn.className = classes;
+                btn.style.cssText = inlineStyle;
+                btn.innerHTML = `${colorDot} <span>${sigla}</span> ${checkIcon}`;
+                
+                btn.onclick = () => {
+                    if (isActive) {
+                        selectedSiglas = selectedSiglas.filter(s => s !== sigla);
+                    } else {
+                        selectedSiglas.push(sigla);
+                    }
+                    updateUI();
+                };
+                container.appendChild(btn);
+            });
+            
+            document.getElementById("btn-clear-filter").style.display = selectedSiglas.length > 0 ? "block" : "none";
+        }
+
+        function updateConflictAlert() {
+            const panel = document.getElementById("conflict-alert-panel");
+            const textEl = document.getElementById("conflict-alert-text");
+            const realConflicts = getConflictRealStatus();
+            
+            if (realConflicts.length === 0) {
+                panel.classList.add("hidden");
+            } else {
+                panel.classList.remove("hidden");
+                let alertHtml = `<ul class="list-disc pl-5">`;
+                realConflicts.forEach(c => {
+                    alertHtml += `<li>Dia <strong>${formatDataBR(c.date, "")}</strong>: <span class="bg-white/50 px-1 rounded text-rose-900">${c.ev1}</span> (${c.time1}) entra em choque com <span class="bg-white/50 px-1 rounded text-rose-900">${c.ev2}</span> (${c.time2}).</li>`;
+                });
+                alertHtml += "</ul>";
+                textEl.innerHTML = alertHtml;
+            }
+        }
+
+        function renderCalendar() {
+            const container = document.getElementById("calendar-container");
+            container.innerHTML = "";
+
+            let eventosFiltrados = dbCalendario;
+
+            if (selectedSiglas.length > 0) {
+                eventosFiltrados = dbCalendario.filter(e => {
+                    if (e.tipo !== "Disciplina") return true; 
+                    return selectedSiglas.includes(e.sigla);
+                });
+            }
+
+            const mesesAgrupados = {};
+            eventosFiltrados.forEach(item => {
+                const mes = item.data.split('-')[1];
+                if(!mesesAgrupados[mes]) mesesAgrupados[mes] = [];
+                mesesAgrupados[mes].push(item);
+            });
+
+            const mesesChaves = Object.keys(mesesAgrupados).sort();
+
+            if(mesesChaves.length === 0) {
+                container.innerHTML = `<div class="text-center py-12 text-slate-400">Nenhum evento encontrado.</div>`;
+                return;
+            }
+
+            mesesChaves.forEach(mes => {
+                const sectionHtml = document.createElement("section");
+                sectionHtml.className = "bg-white p-4 md:p-6 rounded-2xl shadow-sm border border-slate-200";
+                
+                let eventsHtml = "";
+                
+                mesesAgrupados[mes].forEach(ev => {
+                    let isConflict = false;
+                    if (selectedSiglas.length > 1 && ev.tipo === "Disciplina") {
+                        isConflict = knownConflicts.some(c => 
+                            c.date === ev.data && 
+                            selectedSiglas.includes(c.ev1) && 
+                            selectedSiglas.includes(c.ev2) && 
+                            (c.ev1 === ev.sigla || c.ev2 === ev.sigla)
+                        );
+                    }
+
+                    let styleAttr = "";
+                    let bgClass = "bg-slate-50 border-slate-200 text-slate-800";
+                    
+                    if (isConflict) {
+                        bgClass = "conflict-bg border-rose-300 text-rose-955";
+                    } else if (ev.tipo === "Recesso") {
+                        bgClass = "bg-amber-50 border-amber-200 text-amber-900";
+                    } else if (ev.tipo === "Feriado") {
+                        bgClass = "bg-rose-50 border-rose-200 text-rose-900";
+                    } else if (ev.tipo === "Lembrete") {
+                        bgClass = "bg-emerald-50 border-emerald-200 text-emerald-900";
+                    } else if (ev.tipo === "Disciplina" && ev.sigla && customColors[ev.sigla]) {
+                        styleAttr = `border-left: 4px solid ${customColors[ev.sigla].bg};`;
+                    }
+                    
+                    let siglaBadge = "";
+                    let tipoBadge = `<span class="text-[10px] uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-sm bg-slate-500 text-white">${ev.tipo}</span>`;
+                    
+                    if (ev.sigla && customColors[ev.sigla]) {
+                        const cor = customColors[ev.sigla];
+                        siglaBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded shadow-sm border border-black/10" style="background-color: ${cor.bg}; color: ${cor.text};">${ev.sigla}</span>`;
+                        tipoBadge = ""; 
+                    } else if (ev.tipo !== "Disciplina") {
+                        let badgeBg = "bg-emerald-500";
+                        if(ev.tipo === "Recesso") badgeBg = "bg-amber-500";
+                        if(ev.tipo === "Feriado") badgeBg = "bg-rose-500";
+                        tipoBadge = `<span class="text-[10px] uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-sm ${badgeBg} text-white">${ev.tipo}</span>`;
+                    }
+
+                    const localTime = ev.inicio ? `${ev.inicio} - ${ev.termino}` : "Dia Todo";
+                    const encontroTag = ev.encontro ? `<span class="bg-white text-slate-500 border border-slate-200 font-mono text-[10px] px-1.5 py-0.5 rounded shadow-2xs">Enc. ${ev.encontro}</span>` : "";
+                    const docentesSection = ev.docentes ? `<div class="text-xs text-slate-500 mt-1.5 border-t border-slate-200/60 pt-1.5 flex items-center gap-1">🧑‍🏫 <span class="italic font-medium">${ev.docentes}</span></div>` : "";
+
+                    eventsHtml += `
+                        <div class="flex flex-col md:flex-row md:items-center gap-3 p-3.5 rounded-xl border ${bgClass} transition-all relative group" style="${styleAttr}">
+                            ${isConflict ? `<div class="absolute -top-2.5 -right-1 bg-rose-600 text-white text-[9px] uppercase tracking-wide font-extrabold px-2 py-0.5 rounded-md shadow-md animate-pulse">⚠️ Choque</div>` : ''}
+                            
+                            <div class="flex items-center justify-between md:justify-start md:flex-col md:items-start min-w-[140px] border-b md:border-b-0 md:border-r border-slate-200 pb-2 md:pb-0 md:pr-4">
+                                <div class="flex items-baseline gap-1.5">
+                                    <span class="text-lg font-black text-slate-700">${formatDataBR(ev.data, ev.diaSemana)}</span>
+                                </div>
+                                <span class="text-xs font-mono font-bold text-slate-500 mt-0.5">${localTime}</span>
+                            </div>
+                            
+                            <div class="flex-1 min-w-0 pt-1 md:pt-0">
+                                <div class="flex items-center flex-wrap gap-1.5 mb-1.5">
+                                    ${tipoBadge}
+                                    ${siglaBadge}
+                                    ${encontroTag}
+                                </div>
+                                <h3 class="text-sm font-bold text-slate-900 truncate md:whitespace-normal break-words leading-tight">${ev.descricao}</h3>
+                                ${docentesSection}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                sectionHtml.innerHTML = `
+                    <h2 class="text-xl font-black text-slate-800 mb-4 pb-2 border-b-2 border-slate-100 flex items-center justify-between">
+                        <span>${nomesMeses[mes]} <span class="text-sm font-bold text-indigo-400">2026</span></span>
+                    </h2>
+                    <div class="grid grid-cols-1 gap-3 custom-scrollbar pr-1">
+                        ${eventsHtml}
+                    </div>
+                `;
+                
+                container.appendChild(sectionHtml);
+            });
+        }
+
+        function updateUI() {
+            renderButtons();
+            updateConflictAlert();
+            renderCalendar();
+        }
+
+        document.getElementById("btn-clear-filter").onclick = () => {
+            selectedSiglas = []; 
+            updateUI();
+        }
+
+        function exportPDF(type) {
+            if (type === 'selected' && selectedSiglas.length === 0) {
+                alert("Por favor, selecione ao menos uma disciplina para gerar sua grade personalizada.");
+                return;
+            }
+
+            let eventosPDF = dbCalendario;
+            let title = "Calendário PALI - Completo";
+            
+            let realConflicts = type === 'full' ? knownConflicts : getConflictRealStatus();
+
+            if (type === 'selected') {
+                title = "Minha Grade PALI - " + selectedSiglas.join(', ');
+                eventosPDF = dbCalendario.filter(e => {
+                    if (e.tipo !== "Disciplina") return true; 
+                    return selectedSiglas.includes(e.sigla);
+                });
+            }
+
+            const mesesPDF = {};
+            eventosPDF.forEach(ev => {
+                const mes = ev.data.split('-')[1];
+                if(!mesesPDF[mes]) mesesPDF[mes] = [];
+                mesesPDF[mes].push(ev);
+            });
+
+            const sortedMonths = Object.keys(mesesPDF).sort();
+
+            let win = window.open('', '_blank');
+            let html = `<!DOCTYPE html>
+            <html>
+            <head>
+                <title>${title}</title>
+                <style>
+                    @media print {
+                        body { -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 0; padding: 0; background: white; }
+                        @page { size: A4 landscape; margin: 10mm; }
+                        .month-page { height: 180mm; display: flex; flex-direction: column; page-break-after: always; overflow: hidden; box-sizing: border-box; }
+                    }
+                    body { font-family: 'Segoe UI', Tahoma, sans-serif; color: #333; margin: 20px; box-sizing: border-box;}
+                    .header-container { text-align: center; margin-bottom: 10px; flex-shrink: 0; }
+                    h1 { color: #1e3a8a; font-size: 18px; margin: 0 0 4px 0; text-transform: uppercase; letter-spacing: 1px;}
+                    .month-title { color: #475569; font-size: 16px; margin: 0; text-transform: uppercase; font-weight: 900;}
+                    .calendar-table { flex-grow: 1; width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; }
+                    .calendar-table th { border: 1px solid #cbd5e1; background-color: #f8fafc; padding: 4px; font-size: 10px; text-transform: uppercase; color: #64748b; height: 16px; }
+                    .calendar-table td { border: 1px solid #cbd5e1; height: 14%; max-height: 14%; vertical-align: top; padding: 3px; position: relative; overflow: hidden; }
+                    .day-number { text-align: right; font-size: 11px; font-weight: bold; color: #94a3b8; margin-bottom: 2px; padding-right: 2px; }
+                    .event-block { font-size: 8px; padding: 3px; border-radius: 3px; margin-bottom: 2px; line-height: 1.1; font-weight: bold; color: white; border: 1px solid rgba(0,0,0,0.15); transition: all 0.2s; }
+                    .event-time { font-family: monospace; font-size: 7.5px; opacity: 0.95; }
+                    .inner-conflict-tag { float: right; background-color: #dc2626 !important; color: white !important; font-size: 6.5px; font-weight: black; padding: 1px 3px; border-radius: 2px; margin-left: 2px; }
+                </style>
+            </head>
+            <body>`;
+
+            sortedMonths.forEach((mes) => {
+                html += `
+                <div class="month-page">
+                    <div class="header-container">
+                        <h1>${title}</h1>
+                        <h2 class="month-title">${nomesMeses[mes]} 2026</h2>
+                    </div>
+                    <table class="calendar-table">
+                        <thead>
+                            <tr>
+                                <th>Domingo</th><th>Segunda</th><th>Terça</th><th>Quarta</th><th>Quinta</th><th>Sexta</th><th>Sábado</th>
+                            </tr>
+                        </thead>
+                        <tbody>`;
+                
+                const daysInMonth = new Date(2026, parseInt(mes), 0).getDate();
+                const firstDayIndex = new Date(2026, parseInt(mes)-1, 1).getDay();
+                
+                let currentDay = 1;
+                
+                html += `<tr>`;
+                for(let i = 0; i < 7; i++) {
+                    if(i < firstDayIndex) {
+                        html += `<td style="background-color: #f8fafc;"></td>`;
+                    } else {
+                        html += renderPDFCell(2026, mes, currentDay, eventosPDF, realConflicts);
+                        currentDay++;
+                    }
+                }
+                html += `</tr>`;
+                
+                while(currentDay <= daysInMonth) {
+                    html += `<tr>`;
+                    for(let i = 0; i < 7; i++) {
+                        if(currentDay <= daysInMonth) {
+                            html += renderPDFCell(2026, mes, currentDay, eventosPDF, realConflicts);
+                            currentDay++;
+                        } else {
+                            html += `<td style="background-color: #f8fafc;"></td>`;
+                        }
+                    }
+                    html += `</tr>`;
+                }
+                html += `</tbody></table></div>`;
+            });
+
+            html += `</bo` + `dy></html>`;
+            win.document.write(html);
+            win.document.close();
+            
+            setTimeout(() => {
+                win.focus();
+                win.print();
+            }, 800);
+        }
+
+        function renderPDFCell(year, month, day, eventosPDF, realConflicts) {
+            const dataStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            
+            const evs = eventosPDF.filter(e => e.data === dataStr).sort((a, b) => {
+                let timeA = timeToMinutes(a.inicio) || 0;
+                let timeB = timeToMinutes(b.inicio) || 0;
+                return timeA - timeB;
+            });
+            
+            let cellHtml = `<td><div class="day-number">${day}</div>`;
+            
+            evs.forEach(ev => {
+                let inlineStyle = "background-color: #64748b; color: #ffffff;";
+                let titleStr = ev.sigla ? ev.sigla : ev.descricao; 
+                
+                if (ev.tipo === "Disciplina" && ev.sigla && customColors[ev.sigla]) {
+                    inlineStyle = `background-color: ${customColors[ev.sigla].bg}; color: ${customColors[ev.sigla].text};`;
+                } else if (ev.tipo === "Recesso") inlineStyle = "background-color: #f59e0b; color: #ffffff;";
+                else if (ev.tipo === "Feriado") inlineStyle = "background-color: #e11d48; color: #ffffff;";
+                else if (ev.tipo === "Lembrete") inlineStyle = "background-color: #10b981; color: #ffffff;";
+
+                const isThisEvInConflict = ev.tipo === "Disciplina" && realConflicts.some(c => 
+                    c.date === dataStr && (c.ev1 === ev.sigla || c.ev2 === ev.sigla)
+                );
+
+                if (isThisEvInConflict) {
+                    inlineStyle += " outline: 1.5px solid #dc2626; outline-offset: -1px; position: relative;";
+                }
+
+                const timeStr = ev.inicio ? `${ev.inicio} - ${ev.termino}` : "Dia Todo";
+                
+                let encontroTagHTML = "";
+                if (ev.tipo === "Disciplina" && ev.encontro) {
+                    encontroTagHTML = `<span style="float: right; background-color: rgba(255,255,255,0.3); padding: 1px 3px; border-radius: 3px; font-size: 7px; margin-left: 2px;">E${ev.encontro}</span>`;
+                }
+
+                const conflictBadge = isThisEvInConflict ? `<span class="inner-conflict-tag">⚠️ CHOQUE</span>` : "";
+
+                cellHtml += `
+                    <div class="event-block" style="${inlineStyle}">
+                        <div style="margin-bottom: 2px; overflow: hidden;">
+                            <span class="event-time" style="float: left;">${timeStr}</span>
+                            ${encontroTagHTML}
+                            ${conflictBadge}
+                        </div>
+                        <div style="clear: both;"></div>
+                        <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${titleStr}</div>
+                    </div>
+                `;
+            });
+
+            cellHtml += `</td>`;
+            return cellHtml;
+        }
+
+        async function inicializarCalendario() {
+            try {
+                const response = await fetch('calendario.json');
+                if (!response.ok) {
+                    throw new Error(`Falha no fetch: ${response.status} ${response.statusText}`);
+                }
+                const rawData = await response.json();
+
+                dbCalendario = rawData.map(item => {
+                    const parts = item.Data.split('/');
+                    const dataISO = `${parts[2]}-${parts[1]}-${parts[0]}`; 
+                    const diaCapitalizado = item.Dia_Semana.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join('-');
+
+                    return {
+                        data: dataISO,
+                        diaSemana: diaCapitalizado,
+                        inicio: item.Horário_Início || "",
+                        termino: item.Horário_Término || "",
+                        tipo: item.Tipo || "",
+                        sigla: item.Sigla || "",
+                        descricao: item.Descrição || "-",
+                        encontro: item.Encontro_Num ? String(item.Encontro_Num) : "",
+                        docentes: item.Docentes || ""
+                    };
+                });
+
+                uniqueDisciplines = [...new Set(dbCalendario.filter(e => e.tipo === "Disciplina").map(e => e.sigla))].sort();
+                catalogData = generateCatalogInfo(dbCalendario);
+                knownConflicts = detectConflicts(dbCalendario);
+
+                renderCatalog();
+                updateUI();
+                
+            } catch (error) {
+                console.error("Erro no carregamento dos dados do calendário:", error);
+                document.getElementById("calendar-container").innerHTML = `
+                    <div class="bg-rose-50 border border-rose-200 text-rose-800 p-8 rounded-xl text-center shadow-inner">
+                        <h3 class="text-xl font-bold mb-2">Erro de Conexão Local</h3>
+                        <p class="text-sm">O navegador bloqueou a tentativa de puxar o arquivo <code>calendario.json</code> por questões de segurança (CORS/File Protocol).</p>
+                        <p class="text-sm mt-2 font-medium">Você precisa abrir este arquivo HTML através de um servidor local (como a extensão <strong>Live Server</strong> no VSCode).</p>
+                    </div>
+                `;
+            }
+        }
+
+        window.addEventListener("DOMContentLoaded", inicializarCalendario);
+    </script>
+</body>
+</html>
